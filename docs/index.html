@@ -32,6 +32,7 @@
 <meta property="og:site_name" content="Sudhanshu Shukla's AI Lab">
 <!-- ailab:head:start --><script defer src="/assets/vue-3.5.13.global.prod.js"></script><link rel="stylesheet" href="/assets/ailab-chrome.css?v=20261223-p16"><script src="/assets/ailab-chrome.js?v=20261223-p16" defer></script><script defer src="/assets/privacy.js?v=20261124-consent2"></script><link rel="alternate" type="application/rss+xml" title="Sudhanshu Shukla’s AI Lab" href="https://su394611-del.github.io/feed.xml"><!-- ailab:head:end -->
 <link rel="stylesheet" href="page-details.css">
+<link rel="stylesheet" href="/assets/diagrams/diagrams.css?v=20261230-1">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +40,116 @@
 <main id="main">
 <section class="hero"><div class="container hero-grid"><div><span class="eyebrow">LLM fine-tuning workflows</span><h1>Fine-tune the model.<br><span>Optimize the preference.</span></h1><p class="lead"><a rel="author" href="/sudhanshu-shukla/" style="text-decoration:underline;text-underline-offset:3px">Sudhanshu Shukla</a> built this LLM fine-tuning reference for Qwen2.5 LoRA, supervised fine-tuning, Direct Preference Optimization (DPO) and ORPO. Explore isolated training stacks, data contracts, adapter outputs and detailed Python implementations using PyTorch, Hugging Face Transformers, PEFT and TRL.</p><div class="button-row"><a class="btn btn-main" href="#architecture">Explore the architecture <span aria-hidden="true">↓</span></a><a class="btn btn-ghost" href="https://github.com/su394611-del/Pre-training-and-Fine-tuning" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a></div><div class="tagline"><span class="tag">Qwen2.5-0.5B-Instruct</span><span class="tag">LoRA / PEFT</span><span class="tag">SFT → DPO</span><span class="tag">ORPO</span><span class="tag">Python + Jupyter</span></div></div><div class="hero-art" role="img" aria-label="Two post-training paths: Qwen2.5 to LoRA adapter and SFT to DPO or independent ORPO"><div class="art-top"><span class="art-label">POST-TRAINING ENGINEERING</span><span class="art-status">TWO ISOLATED STACKS</span></div><div class="art-title">Model adaptation and preference alignment</div><div class="graphrow"><div class="graphbox accent">Qwen2.5 <small>0.5B-Instruct</small></div><div class="graphbox accent">SmolLM <small>135M default</small></div></div><div class="graph-arrow">↓ <span data-presentation="display-inline-block-width-46"></span> ↓</div><div class="graphrow"><div class="graphbox">PEFT / LoRA <small>q_proj · v_proj</small></div><div class="graphbox">SFT <small>Instruction responses</small></div></div><div class="graph-arrow">↓ <span data-presentation="display-inline-block-width-46"></span> ↓</div><div class="graphrow"><div class="graphbox pink">Adapter output <small>Base model required</small></div><div class="graphbox pink">DPO / ORPO <small>Separate alternatives</small></div></div><div class="art-foot"><span>TRANSFORMERS <strong>5.x</strong></span><span>LEGACY TRL <strong>0.8.6</strong></span></div></div></div></section>
 <div class="stats"><div class="container stats-inner"><div class="stat"><strong>2</strong><span>Independent training environments</span></div><div class="stat"><strong>49</strong><span>Qwen instruction/answer records described in README</span></div><div class="stat"><strong>6</strong><span>Embedded SFT examples</span></div><div class="stat"><strong>5</strong><span>Embedded preference pairs</span></div></div></div>
-<section class="section" id="architecture"><div class="container"><div class="section-head"><p class="kicker">SYSTEM DESIGN</p><h2 class="section-title">Two workflows. Clear boundaries.</h2><p class="section-sub">The repository separates modern Qwen adapter training from a strictly pinned legacy TRL preference-optimization pipeline. They should not share one Python environment.</p></div><div class="arch-overview"><article class="lane"><div class="lane-head"><h3>Workflow A · Qwen LoRA</h3><span class="lane-badge">Transformers 5.x</span></div><div class="path"><div class="path-step"><span class="num">01</span><div><strong>Input dataset</strong><small>JSONL fields: instruction and output</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">02</span><div><strong>Chat template + tokenizer</strong><small>Truncate to 256 tokens; collate batches</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">03</span><div><strong>Pretrained Qwen2.5-0.5B</strong><small>AutoModelForCausalLM with causal loss</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">04</span><div><strong>PEFT LoRA training</strong><small>Rank 8 · alpha 16 · dropout 0.05</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">05</span><div><strong>Adapter and tokenizer artifacts</strong><small>Requires base Qwen checkpoint for inference</small></div></div></div><p class="lane-summary">The released script trains a causal language-model objective across the formatted sequence; it does not implement completion-only masking or a held-out validation split.</p></article><article class="lane"><div class="lane-head"><h3>Workflow B · TRL alignment</h3><span class="lane-badge purple">TRL 0.8.6</span></div><div class="path"><div class="path-step"><span class="num">01</span><div><strong>Embedded data preparation</strong><small>Six instructions + five chosen/rejected pairs</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">02</span><div><strong>SFT on SmolLM-135M</strong><small>Completion-only response supervision</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">03</span><div><strong>Reference adapter</strong><small>Frozen SFT adapter for DPO comparisons</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">04</span><div><strong>DPO preference stage</strong><small>Chosen versus rejected response modeling</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">OR</span><div><strong>Independent ORPO route</strong><small>Runs separately on a fresh model state</small></div></div></div><p class="lane-summary">The legacy workflow includes an optional Phi-2 path with additional CUDA and quantization prerequisites; the default path uses SmolLM-135M.</p></article></div><div class="inline-note"><strong>Precision matters:</strong> DPO is a second stage after SFT in one workflow; ORPO is a separate alternative. The Qwen workflow and legacy TRL workflow have incompatible dependency requirements.</div></div></section>
+<section class="section" id="architecture"><div class="container"><div class="section-head"><p class="kicker">SYSTEM DESIGN</p><h2 class="section-title">Two workflows. Clear boundaries.</h2><p class="section-sub">The repository separates modern Qwen adapter training from a strictly pinned legacy TRL preference-optimization pipeline. They should not share one Python environment.</p></div><div class="arch-overview"><article class="lane"><div class="lane-head"><h3>Workflow A · Qwen LoRA</h3><span class="lane-badge">Transformers 5.x</span></div><div class="path"><div class="path-step"><span class="num">01</span><div><strong>Input dataset</strong><small>JSONL fields: instruction and output</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">02</span><div><strong>Chat template + tokenizer</strong><small>Truncate to 256 tokens; collate batches</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">03</span><div><strong>Pretrained Qwen2.5-0.5B</strong><small>AutoModelForCausalLM with causal loss</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">04</span><div><strong>PEFT LoRA training</strong><small>Rank 8 · alpha 16 · dropout 0.05</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">05</span><div><strong>Adapter and tokenizer artifacts</strong><small>Requires base Qwen checkpoint for inference</small></div></div></div><p class="lane-summary">The released script trains a causal language-model objective across the formatted sequence; it does not implement completion-only masking or a held-out validation split.</p></article><article class="lane"><div class="lane-head"><h3>Workflow B · TRL alignment</h3><span class="lane-badge purple">TRL 0.8.6</span></div><div class="path"><div class="path-step"><span class="num">01</span><div><strong>Embedded data preparation</strong><small>Six instructions + five chosen/rejected pairs</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">02</span><div><strong>SFT on SmolLM-135M</strong><small>Completion-only response supervision</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">03</span><div><strong>Reference adapter</strong><small>Frozen SFT adapter for DPO comparisons</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">04</span><div><strong>DPO preference stage</strong><small>Chosen versus rejected response modeling</small></div></div><div class="path-connector"></div><div class="path-step"><span class="num">OR</span><div><strong>Independent ORPO route</strong><small>Runs separately on a fresh model state</small></div></div></div><p class="lane-summary">The legacy workflow includes an optional Phi-2 path with additional CUDA and quantization prerequisites; the default path uses SmolLM-135M.</p></article></div>
+<!-- diagrams:start · from the project wiki, by su394611-del.github.io/tools/diagrams/build.py -->
+<div class="dia-set" v-pre>
+<h3 class="dia-heading">Interactive diagrams</h3>
+<p class="dia-lead">Zoom in, drag around, or select a box to see what it connects to. More in the <a href="https://github.com/su394611-del/Pre-training-and-Fine-tuning/wiki" target="_blank" rel="noopener noreferrer">project wiki</a>.</p>
+<div class="dia-tabs" role="tablist" aria-label="Diagrams" hidden><button type="button" role="tab" id="dia-tab-1" aria-controls="dia-panel-1">System</button><button type="button" role="tab" id="dia-tab-2" aria-controls="dia-panel-2">LoRA update</button><button type="button" role="tab" id="dia-tab-3" aria-controls="dia-panel-3">Qwen LoRA sequence</button><button type="button" role="tab" id="dia-tab-4" aria-controls="dia-panel-4">SFT to DPO sequence</button></div>
+<div class="dia-panel" id="dia-panel-1" role="tabpanel" aria-labelledby="dia-tab-1">
+<p class="dia-cap">The Qwen LoRA workflow and the separate TRL workflow, side by side.</p>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: System"><pre class="mermaid" data-label="System diagram" data-w="1673" data-h="1233">
+flowchart TB
+    subgraph Setup[&quot;Project execution&quot;]
+      CLI[&quot;CLI or Jupyter&quot;] --&gt; Branch{&quot;Selected workflow&quot;}
+    end
+    subgraph Modern[&quot;Qwen modern environment · Transformers 5.x&quot;]
+      File[&quot;data/alien_romulus_qa.jsonl&quot;] --&gt; Validate[&quot;validate_jsonl()&quot;]
+      Validate --&gt; HFData[&quot;datasets.load_dataset()&quot;]
+      HFData --&gt; Chat[&quot;Qwen chat template&quot;]
+      Chat --&gt; Tokens[&quot;Tokenizer + causal LM collator&quot;]
+      Qwen[&quot;Qwen2.5-0.5B-Instruct pretrained weights&quot;] --&gt; LoRA[&quot;PEFT LoRA on q_proj, v_proj&quot;]
+      Tokens --&gt; Trainer[&quot;Transformers Trainer&quot;]
+      LoRA --&gt; Trainer
+      Trainer --&gt; Adapter[&quot;Saved Qwen LoRA adapter&quot;]
+    end
+    subgraph Legacy[&quot;Legacy environment · TRL 0.8.6&quot;]
+      Pairs[&quot;6 SFT + 5 preference examples&quot;] --&gt; LegacyTrain[&quot;Legacy training pipeline&quot;]
+      Smol[&quot;SmolLM-135M base model&quot;] --&gt; LegacyTrain
+      LegacyTrain --&gt; Decision{&quot;Training mode&quot;}
+      Decision --&gt;|sft-dpo| SFT[&quot;Completion-only SFT&quot;]
+      SFT --&gt; DPO[&quot;DPO vs frozen SFT adapter&quot;]
+      Decision --&gt;|orpo| ORPO[&quot;Standalone ORPO&quot;]
+      DPO --&gt; SaveD[&quot;SFT &amp; DPO adapters&quot;]
+      ORPO --&gt; SaveO[&quot;ORPO adapter&quot;]
+    end
+    Branch --&gt;|Qwen LoRA| Validate
+    Branch --&gt;|Legacy TRL| LegacyTrain
+</pre></div>
+</div>
+<div class="dia-panel" id="dia-panel-2" role="tabpanel" aria-labelledby="dia-tab-2">
+<p class="dia-cap">Where the trainable low-rank matrices sit next to the frozen weights.</p>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: LoRA update"><pre class="mermaid" data-label="LoRA update diagram" data-w="920" data-h="626">
+flowchart TD
+    X[&quot;Hidden states X&quot;] --&gt; Projection[&quot;Attention projection q_proj/v_proj&quot;]
+    W[&quot;Frozen base weights W&quot;] --&gt; Projection
+    A[&quot;Trainable low-rank matrix A&quot;] --&gt; Delta[&quot;Low-rank update ΔW = B·A&quot;]
+    B[&quot;Trainable low-rank matrix B&quot;] --&gt; Delta
+    Delta --&gt; Projection
+    Projection --&gt; Attention[&quot;Attention computation within pretrained causal LM&quot;]
+    Attention --&gt; Loss[&quot;Causal LM loss over unmasked tokens&quot;]
+    Loss --&gt; Optim[&quot;Update LoRA A/B only&quot;]
+</pre></div>
+</div>
+<div class="dia-panel" id="dia-panel-3" role="tabpanel" aria-labelledby="dia-tab-3">
+<p class="dia-cap">A Qwen run, from checking the data to saving the adapter.</p>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: Qwen LoRA sequence"><pre class="mermaid" data-label="Qwen LoRA sequence diagram" data-w="1807" data-h="1001">
+sequenceDiagram
+    autonumber
+    actor User
+    participant CLI as Qwen main()
+    participant Validator as validate_jsonl()
+    participant Datasets as datasets.load_dataset()
+    participant HF as HF tokenizer + model
+    participant PEFT as get_peft_model()
+    participant Trainer as Trainer
+    User-&gt;&gt;CLI: --validate-data OR training args
+    CLI-&gt;&gt;Validator: Check schema &amp; record count
+    Validator--&gt;&gt;CLI: 49 records
+    alt validate-data
+      CLI--&gt;&gt;User: Exit without downloading weights
+    else training
+      CLI-&gt;&gt;Datasets: Load normalized JSONL
+      CLI-&gt;&gt;HF: from_pretrained tokenizer, model
+      CLI-&gt;&gt;Datasets: chat template + tokenization
+      CLI-&gt;&gt;PEFT: LoRA q_proj/v_proj (default)
+      PEFT--&gt;&gt;CLI: adapted model
+      CLI-&gt;&gt;Trainer: train(dataset, model, collator)
+      Trainer-&gt;&gt;Trainer: forward + backward + optimizer
+      Trainer--&gt;&gt;CLI: training metrics
+      CLI-&gt;&gt;Trainer: save adapter, tokenizer, metrics
+      CLI--&gt;&gt;User: Output folder
+    end
+</pre></div>
+</div>
+<div class="dia-panel" id="dia-panel-4" role="tabpanel" aria-labelledby="dia-tab-4">
+<p class="dia-cap">The TRL run: supervised fine-tuning first, then DPO against a frozen reference.</p>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: SFT to DPO sequence"><pre class="mermaid" data-label="SFT to DPO sequence diagram" data-w="1494" data-h="831">
+sequenceDiagram
+    autonumber
+    actor User
+    participant CLI as Legacy main()
+    participant Preflight as load_dependencies()
+    participant Model as make_model()
+    participant SFT as SFTTrainer
+    participant DPO as DPOTrainer
+    User-&gt;&gt;CLI: --mode sft-dpo
+    CLI-&gt;&gt;Preflight: Assert exact legacy versions
+    CLI-&gt;&gt;Model: Load SmolLM, tokenizer, LoRA
+    CLI-&gt;&gt;SFT: Build 6-example completion-only dataset
+    SFT-&gt;&gt;SFT: train()
+    SFT--&gt;&gt;CLI: save SFT adapter
+    CLI-&gt;&gt;Model: load_adapter(sft_reference, frozen)
+    CLI-&gt;&gt;DPO: Build 5 chosen/rejected pairs
+    Note over DPO,Model: Train default adapter vs frozen SFT reference
+    DPO-&gt;&gt;DPO: train(beta=0.1)
+    DPO--&gt;&gt;CLI: save DPO adapter
+    CLI--&gt;&gt;User: Adapters and sample generations
+</pre></div>
+</div>
+</div>
+<!-- diagrams:end -->
+<div class="inline-note"><strong>Precision matters:</strong> DPO is a second stage after SFT in one workflow; ORPO is a separate alternative. The Qwen workflow and legacy TRL workflow have incompatible dependency requirements.</div></div></section>
 <section class="section section-alt" id="capabilities"><div class="container"><div class="section-head"><p class="kicker">ENGINEERING CAPABILITIES</p><h2 class="section-title">A complete view of the post-training stack.</h2><p class="section-sub">Implementation details drawn from the released Python scripts, requirements and README—not hypothetical claims about benchmark results.</p></div><div class="feature-grid"><article class="feature-card"><span class="feature-no">01</span><h3>Qwen2.5 LoRA</h3><p>A causal-language-model fine-tuning path using Qwen/Qwen2.5-0.5B-Instruct, query/value projection adapters and a dedicated modern Transformers stack.</p></article>
 <article class="feature-card"><span class="feature-no">02</span><h3>SFT training</h3><p>Supervised fine-tuning using instruction/response text and a completion-only training collator in the separately pinned TRL workflow.</p></article>
 <article class="feature-card"><span class="feature-no">03</span><h3>Direct Preference Optimization</h3><p>Pairwise preference updates using chosen/rejected responses and a frozen copy of the SFT adapter as reference.</p></article>
@@ -95,4 +205,6 @@ py -3.12 -m venv .venv-trl
 <script src="page-behavior.js"></script>
 <script src="contact-frame.js"></script>
 
+<script defer src="/assets/diagrams/view.js?v=20261230-1"></script>
+<script defer src="/assets/diagrams/diagrams.js?v=20261230-1"></script>
 </body></html>
